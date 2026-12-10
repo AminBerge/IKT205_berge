@@ -12,7 +12,7 @@ import {
   type Timestamp,
 } from "firebase/firestore";
 import { signOut } from "firebase/auth";
-import { auth, db } from "../lib/firebase";
+import { auth, db, ignoreExpiredListenerErrors } from "../lib/firebase";
 import { colors } from "../constants/theme";
 
 const ACTIVITY_PAGE_SIZE = 10;
@@ -79,9 +79,13 @@ export default function Dashboard({ deviceId }: { deviceId: string }) {
     if (!uid) {
       return;
     }
-    return onSnapshot(doc(db, "users", uid), (snap) => {
-      setNotificationsMuted(snap.data()?.notificationsMuted ?? false);
-    });
+    return onSnapshot(
+      doc(db, "users", uid),
+      (snap) => {
+        setNotificationsMuted(snap.data()?.notificationsMuted ?? false);
+      },
+      ignoreExpiredListenerErrors
+    );
   }, []);
 
   function toggleNotificationsMuted(next: boolean) {
@@ -95,11 +99,15 @@ export default function Dashboard({ deviceId }: { deviceId: string }) {
 
   useEffect(
     () =>
-      onSnapshot(doc(db, "devices", deviceId), (snap) => {
-        const data = snap.data();
-        setCurrentState(data?.currentState);
-        setLastSeen(data?.lastSeen ?? null);
-      }),
+      onSnapshot(
+        doc(db, "devices", deviceId),
+        (snap) => {
+          const data = snap.data();
+          setCurrentState(data?.currentState);
+          setLastSeen(data?.lastSeen ?? null);
+        },
+        ignoreExpiredListenerErrors
+      ),
     [deviceId]
   );
 
@@ -107,7 +115,8 @@ export default function Dashboard({ deviceId }: { deviceId: string }) {
     () =>
       onSnapshot(
         query(collection(db, "devices", deviceId, "telemetry"), orderBy("ts", "desc"), limit(1)),
-        (snap) => setTelemetry(snap.empty ? null : (snap.docs[0].data() as Telemetry))
+        (snap) => setTelemetry(snap.empty ? null : (snap.docs[0].data() as Telemetry)),
+        ignoreExpiredListenerErrors
       ),
     [deviceId]
   );
@@ -120,7 +129,8 @@ export default function Dashboard({ deviceId }: { deviceId: string }) {
           orderBy("ts", "desc"),
           limit(ACTIVITY_QUERY_LIMIT)
         ),
-        (snap) => setAlerts(snap.docs.map((d) => ({ id: d.id, ...(d.data() as AlertDoc) })))
+        (snap) => setAlerts(snap.docs.map((d) => ({ id: d.id, ...(d.data() as AlertDoc) }))),
+        ignoreExpiredListenerErrors
       ),
     [deviceId]
   );
@@ -133,7 +143,8 @@ export default function Dashboard({ deviceId }: { deviceId: string }) {
           orderBy("ts", "desc"),
           limit(ACTIVITY_QUERY_LIMIT)
         ),
-        (snap) => setAlarms(snap.docs.map((d) => ({ id: d.id, ...(d.data() as AlarmDoc) })))
+        (snap) => setAlarms(snap.docs.map((d) => ({ id: d.id, ...(d.data() as AlarmDoc) }))),
+        ignoreExpiredListenerErrors
       ),
     [deviceId]
   );
