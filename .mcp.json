@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "webstorm": {
-      "url": "http://127.0.0.1:64542/stream",
+      "url": "http://127.0.0.1:64543/stream",
       "type": "http",
       "headers": {
         "IJ_MCP_LAUNCH_ORIGIN": "${IJ_MCP_LAUNCH_ORIGIN:-}"

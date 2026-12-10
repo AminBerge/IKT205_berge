@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// Every write to "devices" and its subcollections comes from the "ingest"
+// Cloud Function, which uses the Admin SDK and so bypasses these rules
+// entirely. These rules only govern what the signed-in app can READ, plus
+// the one client write allowed: claiming an unclaimed device.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /devices/{deviceId} {
+      // Only the owner can read their device.
+      allow read: if request.auth != null
+        && request.auth.uid == resource.data.get('ownerUid', null);
+
+      // Claiming: allowed only while unclaimed, only sets ownerUid to the
+      // caller's own uid, and touches no other field.
+      allow update: if request.auth != null
+        && resource.data.get('ownerUid', null) == null
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerUid']);
+
+      allow create, delete: if false;
+
+      match /{subcollection}/{docId} {
+        allow read: if request.auth != null
+          && request.auth.uid == get(/databases/$(database)/documents/devices/$(deviceId)).data.get('ownerUid', null);
+        allow write: if false;
+      }
+    }
+
+    // Holds each signed-in user's push notification tokens and mute
+    // preference. Only the user themselves can read or write it, and only
+    // these two fields - the Cloud Functions read this via the Admin SDK to
+    // decide whether and where to deliver alerts.
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['pushTokens', 'notificationsMuted']);
+
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['pushTokens', 'notificationsMuted']);
+
+      allow delete: if false;
+    }
+  }
+}

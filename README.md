@@ -1,60 +1,44 @@
-<<<<<<< HEAD
-# Welcome to your Expo app 👋
+# Fridge Monitor
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+An IoT fridge monitoring and security app built with Expo/React Native and
+Firebase. A Zephyr-based device (ESP32-S3) reports temperature, humidity,
+door state, and alarm events to a Firebase backend, which notifies the
+owner by push notification and shows live status in the mobile app.
 
-## Get started
+## Project structure
 
-1. Install dependencies
+- `src/app` — screens, routed with `expo-router` (login, device linking, dashboard).
+- `src/components` — `Dashboard` and `LinkDevice`.
+- `src/lib` — Firebase client setup (`firebase.ts`) and push notification registration (`notifications.ts`).
+- `functions` — Firebase Cloud Functions: `ingest` (receives device events), `onAlertCreated`/`onAlarmCreated` (push notifications), `checkDoorLeftOpen` and `checkTelemetryThresholds` (scheduled checks).
+- `firestore.rules` — security rules for the Firestore data model.
+- `rapport` — exam report chapters (LaTeX).
 
-   ```bash
-   npm install
-   ```
+## Running the app
 
-2. Start the app
+1. Copy `.env.example` to `.env.local` and fill in your Firebase web app config.
+2. `npm install`
+3. `npx expo start` (or `--web` / `--android` / `--ios`)
 
-   ```bash
-   npx expo start
-   ```
+Push notifications require a native build (not Expo Go/web) and an EAS
+project linked via `npx eas init`.
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Deploying the backend
 
 ```bash
-npm run reset-project
+npx firebase deploy --only firestore:rules,functions
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+`functions` requires a `DEVICE_SECRET` secret configured in Firebase
+(`firebase functions:secrets:set DEVICE_SECRET`) — this is the bearer
+token the device authenticates to `ingest` with.
 
-### Other setup steps
+## Building for Android (Play Store)
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npx eas build --platform android --profile production
+```
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-=======
-# IKT205_berge
->>>>>>> 6662e5269b5704ffce1569ceb05489160b439d4d
+Produces a signed `.aab` for upload to Google Play Console. Requires
+`npx eas init` once, and an Android keystore (EAS will prompt to
+generate one on first build).
