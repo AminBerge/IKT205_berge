@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { doc, updateDoc } from "firebase/firestore";
+import { signOut } from "firebase/auth";
 import { auth, db } from "../lib/firebase";
 import { colors } from "../constants/theme";
 
@@ -50,6 +51,9 @@ export default function LinkDevice() {
       <Pressable style={styles.button} onPress={link} disabled={busy}>
         <Text style={styles.buttonText}>Link device</Text>
       </Pressable>
+      <Pressable onPress={() => signOut(auth)}>
+        <Text style={styles.switchAccount}>Not you? Sign out</Text>
+      </Pressable>
     </SafeAreaView>
   );
 }
@@ -76,4 +80,5 @@ const styles = StyleSheet.create({
   button: { backgroundColor: colors.accent, borderRadius: 10, padding: 14, alignItems: "center" },
   buttonText: { color: colors.accentText, fontSize: 16, fontWeight: "600" },
   error: { color: colors.danger, textAlign: "center" },
+  switchAccount: { textAlign: "center", color: colors.accent, marginTop: 16 },
 });
